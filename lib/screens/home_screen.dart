@@ -1,5 +1,8 @@
+
 import 'package:flutter/material.dart';
+import 'package:genrenciador_nota/models/nota.dart';
 import 'package:genrenciador_nota/services/nota_storage_service.dart';
+import 'package:genrenciador_nota/screens/nota_form_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -25,6 +28,7 @@ class _HomeScreenState extends State<HomeScreen> {
   // Separa a primeira linha (Título) do restante do texto (Conteúdo)
   void _processarTituloEConteudo(String textoCompleto) {
     final String limpo = textoCompleto.trim();
+
     if (limpo.isEmpty) {
       _tituloGerado = '';
       _conteudoRestante = '';
@@ -34,7 +38,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final List<String> linhas = limpo.split('\n');
     String primeiraLinha = linhas.first.trim();
 
-    // Limita o título a 35 caracteres para não ficar gigante na tela
+    // Limita o título a 35 caracteres
     if (primeiraLinha.length > 35) {
       primeiraLinha = '${primeiraLinha.substring(0, 35)}...';
     }
@@ -47,6 +51,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future<void> carregarNota() async {
     final String texto = await _storage.buscarNota();
+
     if (!mounted) return;
 
     setState(() {
@@ -58,9 +63,24 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future<void> salvarNota() async {
     final String texto = _controller.text.trim();
+
     if (texto.isEmpty) return;
 
-    await _storage.salvarNota(texto);
+    final linhas = texto.split('\n');
+    final String titulo = linhas.first.trim();
+
+    final String conteudo = linhas.length > 1
+        ? linhas.sublist(1).join('\n').trim()
+        : '';
+
+    final nota = Nota(
+      id: DateTime.now().microsecondsSinceEpoch.toString(),
+      titulo: titulo,
+      conteudo: conteudo,
+    );
+
+    await _storage.adicionarNota(nota);
+
     if (!mounted) return;
 
     setState(() {
@@ -69,12 +89,15 @@ class _HomeScreenState extends State<HomeScreen> {
     });
 
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Nota salva! Título: "$_tituloGerado"')),
+      SnackBar(
+        content: Text('Nota salva! Título: "$_tituloGerado"'),
+      ),
     );
   }
 
   Future<void> apagarNota() async {
     await _storage.apagarNota();
+
     if (!mounted) return;
 
     setState(() {
@@ -83,6 +106,20 @@ class _HomeScreenState extends State<HomeScreen> {
       _conteudoRestante = '';
       _controller.clear();
     });
+  }
+
+  // Abre a tela de cadastro de notas
+  Future<void> _abrirCadastro() async {
+    final resultado = await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => const NotaFormScreen(),
+      ),
+    );
+
+    if (resultado == true) {
+      carregarNota();
+    }
   }
 
   @override
@@ -99,6 +136,7 @@ class _HomeScreenState extends State<HomeScreen> {
         backgroundColor: Colors.indigo,
         foregroundColor: Colors.white,
       ),
+
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
         child: Column(
@@ -109,6 +147,7 @@ class _HomeScreenState extends State<HomeScreen> {
               style: TextStyle(fontWeight: FontWeight.w600),
             ),
             const SizedBox(height: 12),
+
             TextField(
               controller: _controller,
               maxLines: 4,
@@ -117,24 +156,35 @@ class _HomeScreenState extends State<HomeScreen> {
                 hintText: 'Ex: Lista de compras\nArroz, feijão e café...',
               ),
             ),
+
             const SizedBox(height: 12),
+
             FilledButton.icon(
               onPressed: salvarNota,
               icon: const Icon(Icons.save),
               label: const Text('Salvar no dispositivo'),
             ),
+
             const SizedBox(height: 8),
+
             OutlinedButton.icon(
               onPressed: apagarNota,
               icon: const Icon(Icons.delete_outline),
               label: const Text('Apagar nota salva'),
             ),
+
             const SizedBox(height: 28),
+
             const Text(
               'Nota salva:',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.bold,
+              ),
             ),
+
             const SizedBox(height: 8),
+
             if (_notaSalva.isEmpty)
               const Text('Nenhuma nota salva.')
             else
@@ -154,6 +204,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           color: Colors.indigo,
                         ),
                       ),
+
                       if (_conteudoRestante.isNotEmpty) ...[
                         const Divider(height: 16),
                         Text(
@@ -167,6 +218,13 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
           ],
         ),
+      ),
+
+      // Botão flutuante para cadastrar uma nova nota
+      floatingActionButton: FloatingActionButton(
+        onPressed: _abrirCadastro,
+        tooltip: 'Cadastrar nota',
+        child: const Icon(Icons.add),
       ),
     );
   }
