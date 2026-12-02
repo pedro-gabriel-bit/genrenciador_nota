@@ -1,21 +1,20 @@
-
-import 'package:flutter/material.dart';
-import 'package:genrenciador_nota/models/nota.dart';
-import 'package:genrenciador_nota/services/nota_storage_service.dart';
-import 'package:genrenciador_nota/widgets/custom_text_field.dart';
+import 'package:gerenciador_notas/models/nota.dart';
+import 'package:gerenciador_notas/providers/notas_providers.dart';
+import 'package:gerenciador_notas/services/nota_storage_service.dart';
+import 'package:gerenciador_notas/widgets/custom_text_field.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 
 class NotaFormScreen extends StatefulWidget {
   const NotaFormScreen({super.key});
-
   @override
-  State<NotaFormScreen> createState() => _NotaFormScreenState();
+  State<NotaFormScreen> createState() => _NotaFomrScreenState();
 }
 
-class _NotaFormScreenState extends State<NotaFormScreen> {
+class _NotaFomrScreenState extends State<NotaFormScreen> {
   final _tituloController = TextEditingController();
   final _conteudoController = TextEditingController();
   final _storage = NotaStorageService();
-
   bool _salvando = false;
 
   Future<void> _salvar() async {
@@ -23,36 +22,30 @@ class _NotaFormScreenState extends State<NotaFormScreen> {
     final conteudo = _conteudoController.text.trim();
 
     if (titulo.isEmpty || conteudo.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Preencha os dois campos'),
-        ),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Preencha os dois campos')));
       return;
     }
 
     setState(() => _salvando = true);
 
     final nota = Nota(
-      id: DateTime.now().microsecondsSinceEpoch.toString(),
-      titulo: titulo,
-      conteudo: conteudo,
+      id: DateTime.now().microsecondsSinceEpoch.toString(), // id personalizado
+      titulo: titulo, // titulo da anotação
+      conteudo: conteudo, // conteudo da anotação
     );
 
     try {
-      await _storage.adicionarNota(nota);
-
+      await context.read<NotasProviders>().adicionarNota(
+        nota,
+      ); //aguarda e  grava
       if (!mounted) return;
-
+      // pop fecha o cadastro e devolve o true para home
       Navigator.pop(context, true);
     } catch (erro) {
       if (!mounted) return;
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Não foi possível salvar'),
-        ),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Não foi possivel Salvar.')));
 
       setState(() => _salvando = false);
     }
@@ -68,33 +61,24 @@ class _NotaFormScreenState extends State<NotaFormScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Cadastrar nota'),
-      ),
+      appBar: AppBar(title: const Text('Cadastrar Nota')),
+
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            CustomTextField(
-              label: 'Título',
-              controller: _tituloController,
-            ),
+            CustomTextField(label: 'Titulo', controller: _tituloController),
 
             const SizedBox(height: 16),
 
-            CustomTextField(
-              label: 'Conteúdo',
-              controller: _conteudoController,
-            ),
+            CustomTextField(label: 'Conteudo', controller: _conteudoController),
 
             const SizedBox(height: 20),
 
             FilledButton(
               onPressed: _salvando ? null : _salvar,
-              child: Text(
-                _salvando ? 'Salvando...' : 'Salvar nota',
-              ),
+              child: Text(_salvando ? 'Salvando..' : 'Salvar Nota'),
             ),
           ],
         ),
