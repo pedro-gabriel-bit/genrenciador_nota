@@ -1,6 +1,7 @@
-import 'package:flutter/material.dart';
-import 'package:genrenciador_nota/screens/home_screen.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:gerenciador_notas/screens/home_screen.dart';
 
+// StatefulWidget: a tela precisa executar ações no sei ciclo de vida
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
 
@@ -11,12 +12,18 @@ class SplashScreen extends StatefulWidget {
 class _SplashScreenState extends State<SplashScreen> {
   @override
   void initState() {
-    super.initState();
-    abrirHome();
+    //initState() roda uma vez, quando o está é criado
+    super.initState(); // mantém a inicialização da classe pai.
+    abrirHome(); // Inicia a espera e a troca de tela
   }
 
+  // Future<void> : operação assíncrona que não retorna valor
   Future<void> abrirHome() async {
+    // aguarda 2 segundos sem travar a interface
     await Future.delayed(const Duration(seconds: 2));
+
+    // mounted é false se esta tela já foi removida da arvore.
+    // Não podemos user context para navegar depois disso.
     if (!mounted) return;
 
     Navigator.pushReplacement(
@@ -27,70 +34,21 @@ class _SplashScreenState extends State<SplashScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // Scaffold Fornece uma estrutura visual da tela Material
     return Scaffold(
-      backgroundColor: Colors.indigo.shade50,
       body: Center(
-        child: TweenAnimationBuilder<double>(
-          tween: Tween(begin: 0.0, end: 1.0),
-          duration: const Duration(milliseconds: 900),
-          builder: (context, opacity, child) {
-            return Opacity(
-              opacity: opacity,
-              child: child,
-            );
-          },
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              // Ícone estilizado com fundo circular e sombra
-              Container(
-                padding: const EdgeInsets.all(22),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  shape: BoxShape.circle,
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.indigo.withValues(alpha: 0.2),
-                      blurRadius: 18,
-                      offset: const Offset(0, 6),
-                    ),
-                  ],
-                ),
-                child: const Icon(
-                  Icons.edit_note_rounded,
-                  size: 80,
-                  color: Colors.indigo,
-                ),
-              ),
-              const SizedBox(height: 24),
-              const Text(
-                'Gerenciador de Notas',
-                style: TextStyle(
-                  fontSize: 24,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.indigo,
-                  letterSpacing: 0.5,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'Suas ideias organizadas',
-                style: TextStyle(
-                  fontSize: 14,
-                  color: Colors.indigo.shade400,
-                ),
-              ),
-              const SizedBox(height: 32),
-              const SizedBox(
-                width: 26,
-                height: 26,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2.5,
-                  color: Colors.indigo,
-                ),
-              ),
-            ],
-          ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min, // Ocupar so o necessário
+          children: [
+            Icon(Icons.edit_note, size: 78, color: Colors.indigo),
+            const SizedBox(height: 20),
+            Text(
+              'Gerenciador de Notas',
+              style: TextStyle(fontSize: 23, fontWeight: FontWeight.bold),
+            ),
+            SizedBox(height: 20),
+            CircularProgressIndicator(),
+          ],
         ),
       ),
     );
